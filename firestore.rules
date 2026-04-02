@@ -1,0 +1,153 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId}
+    // Fields:
+    //   - uid: string (required)
+    //   - name: string (required)
+    //   - age: int (required)
+    //   - gender: string (required, enum: male, female, other)
+    //   - height_cm: number (required)
+    //   - weight_kg: number (required)
+    //   - goal_weight_kg: number (optional)
+    //   - goal: string (required, enum: lose_weight, gain_muscle, maintain, eat_healthier, improve_performance)
+    //   - activity_level: string (required, enum: sedentary, light, moderate, active, athlete)
+    //   - daily_calorie_goal: int (required)
+    //   - daily_protein_goal: int (optional)
+    //   - daily_carbs_goal: int (optional)
+    //   - daily_fat_goal: int (optional)
+    //   - water_goal_ml: int (optional)
+    //   - unit_system: string (optional, enum: metric, imperial)
+    //   - onboarding_done: bool (required)
+    //
+    // Collection: food_logs
+    // Document ID: {logId}
+    // Fields:
+    //   - uid: string (required)
+    //   - food_name: string (required)
+    //   - meal_category: string (required, enum: Breakfast, Lunch, Dinner, Snack)
+    //   - calories: number (required)
+    //   - protein_g: number (optional)
+    //   - carbs_g: number (optional)
+    //   - fat_g: number (optional)
+    //   - health_score: number (optional)
+    //   - servings: number (optional)
+    //   - image_url: string (optional)
+    //   - ingredients: list (optional)
+    //   - source: string (required, enum: camera_ai, search, barcode, manual)
+    //   - logged_at: int (required)
+    //   - date_key: string (required, yyyy-MM-dd)
+    //
+    // Collection: water_logs, exercise_logs, weight_logs
+    // (Similar structures with uid, logged_at, date_key)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "tenor9777@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == resource.data.uid;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidUser(data) {
+      return data.uid is string &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.age is int && data.age > 0 && data.age < 150 &&
+             data.gender in ['male', 'female', 'other'] &&
+             data.height_cm is number && data.height_cm > 0 &&
+             data.weight_kg is number && data.weight_kg > 0 &&
+             data.goal in ['lose_weight', 'gain_muscle', 'maintain', 'eat_healthier', 'improve_performance'] &&
+             data.activity_level in ['sedentary', 'light', 'moderate', 'active', 'athlete'] &&
+             data.daily_calorie_goal is int && data.daily_calorie_goal > 0 &&
+             data.onboarding_done is bool;
+    }
+
+    function isValidFoodLog(data) {
+      return data.uid is string &&
+             data.food_name is string && data.food_name.size() > 0 && data.food_name.size() < 200 &&
+             data.meal_category in ['Breakfast', 'Lunch', 'Dinner', 'Snack'] &&
+             data.calories is number && data.calories >= 0 &&
+             data.source in ['camera_ai', 'search', 'barcode', 'manual'] &&
+             data.logged_at is int &&
+             data.date_key is string && data.date_key.matches("^\\d{4}-\\d{2}-\\d{2}$");
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && uidUnchanged();
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && uidNotModified();
+      allow delete: if isAdmin();
+    }
+
+    match /food_logs/{logId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid && isValidFoodLog(request.resource.data);
+      allow update: if isDocOwner() && isValidFoodLog(request.resource.data) && uidNotModified();
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    match /water_logs/{logId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid;
+      allow update: if isDocOwner() && uidNotModified();
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    match /exercise_logs/{logId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid;
+      allow update: if isDocOwner() && uidNotModified();
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    match /weight_logs/{logId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid;
+      allow update: if isDocOwner() && uidNotModified();
+      allow delete: if isDocOwner() || isAdmin();
+    }
+  }
+}

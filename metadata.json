@@ -1,0 +1,7 @@
+{
+  "name": "Cal AI",
+  "description": "AI-powered calorie and nutrition tracker with food scanning and personalized coaching.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

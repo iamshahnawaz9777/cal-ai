@@ -1,0 +1,120 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "User's personal information and nutrition goals.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "age": { "type": "integer" },
+        "gender": { "type": "string", "enum": ["male", "female", "other"] },
+        "height_cm": { "type": "number" },
+        "weight_kg": { "type": "number" },
+        "goal_weight_kg": { "type": "number" },
+        "goal": { "type": "string", "enum": ["lose_weight", "gain_muscle", "maintain", "eat_healthier", "improve_performance"] },
+        "activity_level": { "type": "string", "enum": ["sedentary", "light", "moderate", "active", "athlete"] },
+        "daily_calorie_goal": { "type": "integer" },
+        "daily_protein_goal": { "type": "integer" },
+        "daily_carbs_goal": { "type": "integer" },
+        "daily_fat_goal": { "type": "integer" },
+        "water_goal_ml": { "type": "integer" },
+        "unit_system": { "type": "string", "enum": ["metric", "imperial"] },
+        "onboarding_done": { "type": "boolean" }
+      },
+      "required": ["uid", "name", "age", "gender", "height_cm", "weight_kg", "goal", "activity_level", "daily_calorie_goal", "onboarding_done"]
+    },
+    "FoodLog": {
+      "title": "Food Log",
+      "description": "A record of food consumed by the user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "food_name": { "type": "string" },
+        "meal_category": { "type": "string", "enum": ["Breakfast", "Lunch", "Dinner", "Snack"] },
+        "calories": { "type": "number" },
+        "protein_g": { "type": "number" },
+        "carbs_g": { "type": "number" },
+        "fat_g": { "type": "number" },
+        "health_score": { "type": "number" },
+        "servings": { "type": "number" },
+        "image_url": { "type": "string" },
+        "ingredients": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "calories": { "type": "number" }
+            }
+          }
+        },
+        "source": { "type": "string", "enum": ["camera_ai", "search", "barcode", "manual"] },
+        "logged_at": { "type": "integer" },
+        "date_key": { "type": "string" }
+      },
+      "required": ["uid", "food_name", "meal_category", "calories", "logged_at", "date_key"]
+    },
+    "WaterLog": {
+      "title": "Water Log",
+      "description": "A record of water consumed by the user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "amount_ml": { "type": "integer" },
+        "logged_at": { "type": "integer" },
+        "date_key": { "type": "string" }
+      },
+      "required": ["uid", "amount_ml", "logged_at", "date_key"]
+    },
+    "ExerciseLog": {
+      "title": "Exercise Log",
+      "description": "A record of exercise performed by the user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "exercise_name": { "type": "string" },
+        "duration_minutes": { "type": "integer" },
+        "intensity": { "type": "string", "enum": ["low", "medium", "high"] },
+        "calories_burned": { "type": "number" },
+        "logged_at": { "type": "integer" },
+        "date_key": { "type": "string" }
+      },
+      "required": ["uid", "exercise_name", "duration_minutes", "intensity", "calories_burned", "logged_at", "date_key"]
+    },
+    "WeightLog": {
+      "title": "Weight Log",
+      "description": "A record of user's weight over time.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "weight_kg": { "type": "number" },
+        "logged_at": { "type": "integer" },
+        "date_key": { "type": "string" }
+      },
+      "required": ["uid", "weight_kg", "logged_at", "date_key"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile document."
+    },
+    "/food_logs/{logId}": {
+      "schema": "FoodLog",
+      "description": "Individual food log entries."
+    },
+    "/water_logs/{logId}": {
+      "schema": "WaterLog",
+      "description": "Individual water log entries."
+    },
+    "/exercise_logs/{logId}": {
+      "schema": "ExerciseLog",
+      "description": "Individual exercise log entries."
+    },
+    "/weight_logs/{logId}": {
+      "schema": "WeightLog",
+      "description": "Individual weight log entries."
+    }
+  }
+}
